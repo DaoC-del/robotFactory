@@ -1,0 +1,5 @@
+{
+  "allowedRemoteCidrs": ["10.0.0.0/8", "192.168.0.0/16", "1.1.1.1/32"],
+  "allowedRemotePorts": [53, 80, 443],
+  "allowedListenPorts": [22, 6099]
+}

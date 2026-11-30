@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+# Credentials, tokens and framework (NapCat/QQ) session data: never commit
+secrets/
+data/
+*.pem
+*.key
+config/whitelist.json

@@ -1,0 +1,43 @@
+services:
+  # NapCatQQ: most popular dockerized QQ framework, speaks OneBot v11.
+  napcat:
+    image: mlikiowa/napcat-docker:latest
+    restart: unless-stopped
+    environment:
+      NAPCAT_UID: "1000"
+      NAPCAT_GID: "1000"
+    ports:
+      # WebUI (QR login) only on loopback. OneBot port 3001 is NOT published.
+      - "127.0.0.1:6099:6099"
+    volumes:
+      # Session/login data and OneBot config (contains the token). Git-ignored, chmod 700.
+      - ./data/napcat/config:/app/napcat/config
+      - ./data/qq:/app/.config/QQ
+    networks: [bot]
+
+  bot:
+    build: .
+    restart: unless-stopped
+    depends_on: [napcat]
+    env_file: .env
+    environment:
+      ONEBOT_WS_URL: ws://napcat:3001
+      ONEBOT_ACCESS_TOKEN_FILE: /run/secrets/onebot_token
+      WHITELIST_FILE: /config/whitelist.json
+    secrets: [onebot_token]
+    volumes:
+      - ./config/whitelist.json:/config/whitelist.json:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [bot]
+    # To monitor the HOST network instead of the container, use `network_mode: host`
+    # (Linux only), remove `networks`, and set ONEBOT_WS_URL to ws://127.0.0.1:3001
+    # after publishing 3001 on 127.0.0.1 only.
+
+secrets:
+  onebot_token:
+    file: ./secrets/onebot_token.txt
+
+networks:
+  bot: {}
