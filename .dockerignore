@@ -1,0 +1,7 @@
+node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+data
+secrets
+.env

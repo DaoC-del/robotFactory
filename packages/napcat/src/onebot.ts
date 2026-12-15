@@ -1,11 +1,10 @@
 import WebSocket from 'ws';
-import { NetworkError, ValidationError } from './errors.js';
-import type { IncomingMessage } from './commands.js';
+import { NetworkError, ValidationError, type ChatMessage, type ChatTarget } from '@rf/common';
 
 const MAX_FRAME = 1024 * 1024;
 
 /** Validate an untrusted OneBot v11 event; returns null for non-message events. */
-export function parseEvent(data: string): IncomingMessage | null {
+export function parseEvent(data: string): ChatMessage | null {
   let ev: unknown;
   try {
     ev = JSON.parse(data);
@@ -25,7 +24,7 @@ export function parseEvent(data: string): IncomingMessage | null {
 }
 
 export interface OneBotHandlers {
-  onMessage(msg: IncomingMessage): Promise<void>;
+  onMessage(msg: ChatMessage): Promise<void>;
   onError(err: unknown): void;
   onOpen?(): void;
 }
@@ -50,7 +49,7 @@ export class OneBotClient {
       this.handlers.onOpen?.();
     });
     ws.on('message', (raw) => {
-      let msg: IncomingMessage | null;
+      let msg: ChatMessage | null;
       try {
         msg = parseEvent(raw.toString());
       } catch (e) {
@@ -68,7 +67,7 @@ export class OneBotClient {
   }
 
   /** Text goes as a message segment array so user text can never be parsed as CQ codes. */
-  send(target: { userId: number; groupId?: number }, text: string): void {
+  send(target: ChatTarget, text: string): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       throw new NetworkError('OneBot not connected');
     }

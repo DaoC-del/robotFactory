@@ -8,6 +8,9 @@ export type ErrorCategory =
   | 'rate_limit'
   | 'network'
   | 'monitor'
+  | 'bus'
+  | 'service'
+  | 'napcat'
   | 'internal';
 
 interface CodeSpec {
@@ -29,6 +32,13 @@ export const ERROR_CODES = {
   NETWORK_PROTOCOL: { category: 'network', safeMessage: 'Bad upstream response.', retryable: false },
   MONITOR_UNSUPPORTED: { category: 'monitor', safeMessage: 'Monitoring is not supported here.', retryable: false },
   MONITOR_FAILED: { category: 'monitor', safeMessage: 'Monitoring failed.', retryable: true },
+  BUS_UNAVAILABLE: { category: 'bus', safeMessage: 'Message bus is unavailable.', retryable: true },
+  BUS_TIMEOUT: { category: 'bus', safeMessage: 'Service did not answer in time.', retryable: true },
+  BUS_HANDLER_FAILED: { category: 'bus', safeMessage: 'Service failed.', retryable: false },
+  SERVICE_UNAVAILABLE: { category: 'service', safeMessage: 'Service is not available.', retryable: true },
+  SERVICE_CONFLICT: { category: 'service', safeMessage: 'Service is misconfigured.', retryable: false },
+  NAPCAT_UNAVAILABLE: { category: 'napcat', safeMessage: 'QQ gateway is unavailable.', retryable: true },
+  NAPCAT_API: { category: 'napcat', safeMessage: 'QQ gateway error.', retryable: false },
   INTERNAL_UNEXPECTED: { category: 'internal', safeMessage: 'Internal error.', retryable: false },
 } as const satisfies Record<string, CodeSpec>;
 
@@ -110,6 +120,22 @@ export class NetworkError extends AppError {
 }
 export class MonitorError extends AppError {
   constructor(message: string, options?: AppErrorOptions, code: 'MONITOR_UNSUPPORTED' | 'MONITOR_FAILED' = 'MONITOR_FAILED') {
+    super(code, message, options);
+  }
+}
+
+export class BusError extends AppError {
+  constructor(message: string, options?: AppErrorOptions, code: 'BUS_UNAVAILABLE' | 'BUS_TIMEOUT' | 'BUS_HANDLER_FAILED' = 'BUS_UNAVAILABLE') {
+    super(code, message, options);
+  }
+}
+export class ServiceError extends AppError {
+  constructor(message: string, options?: AppErrorOptions, code: 'SERVICE_UNAVAILABLE' | 'SERVICE_CONFLICT' = 'SERVICE_UNAVAILABLE') {
+    super(code, message, options);
+  }
+}
+export class NapCatError extends AppError {
+  constructor(message: string, options?: AppErrorOptions, code: 'NAPCAT_UNAVAILABLE' | 'NAPCAT_API' = 'NAPCAT_UNAVAILABLE') {
     super(code, message, options);
   }
 }

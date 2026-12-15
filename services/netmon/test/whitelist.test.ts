@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { evaluate, parsePolicy, type Connection } from '../src/policy.js';
+import { evaluate, parsePolicy, withEndpoints, type Connection } from '../src/policy.js';
 import { parseNetstatWin, parseSs } from '../src/monitor.js';
 
 const policy = parsePolicy(
@@ -31,6 +31,14 @@ test('listening sockets: loopback ok, others need whitelist', () => {
 
 test('invalid policy is rejected', () => {
   assert.throws(() => parsePolicy('{"allowedRemoteCidrs":["nope"],"allowedRemotePorts":[],"allowedListenPorts":[]}'), /invalid entry/);
+});
+
+test('platform-managed endpoints are allowed by exact host and port only', () => {
+  const managed = withEndpoints(policy, [{ host: '172.18.0.2', port: 3001 }]);
+  assert.deepEqual(evaluate([conn('172.18.0.2', 3001)], managed), []);
+  assert.equal(evaluate([conn('172.18.0.2', 3002)], managed).length, 1);
+  assert.equal(evaluate([conn('172.18.0.3', 3001)], managed).length, 1);
+  assert.equal(evaluate([conn('172.18.0.2', 3001)], policy).length, 1);
 });
 
 test('parsers handle ss and windows netstat output', () => {

@@ -1,16 +1,12 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "outDir": "dist",
-    "rootDir": "src",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "sourceMap": true
-  },
-  "include": ["src"]
+  "files": [],
+  "references": [
+    { "path": "packages/common" },
+    { "path": "packages/bus" },
+    { "path": "packages/sdk" },
+    { "path": "packages/napcat" },
+    { "path": "services/ping" },
+    { "path": "services/netmon" },
+    { "path": "apps/core" }
+  ]
 }

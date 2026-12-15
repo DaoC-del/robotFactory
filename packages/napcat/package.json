@@ -1,0 +1,11 @@
+{
+  "name": "@rf/napcat",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "dependencies": { "@rf/common": "*", "qrcode": "^1.5.4", "ws": "^8.18.0" },
+  "devDependencies": { "@types/qrcode": "^1.5.5", "@types/ws": "^8.5.13" }
+}
