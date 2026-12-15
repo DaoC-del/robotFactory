@@ -1,0 +1,15 @@
+{
+  "name": "@rf/core",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "bin": { "rf": "./dist/cli.js" },
+  "dependencies": {
+    "@rf/common": "*",
+    "@rf/bus": "*",
+    "@rf/sdk": "*",
+    "@rf/napcat": "*",
+    "@rf/svc-ping": "*",
+    "@rf/svc-netmon": "*"
+  }
+}

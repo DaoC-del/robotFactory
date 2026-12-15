@@ -1,10 +1,12 @@
 import net from 'node:net';
-import { ConfigError } from './errors.js';
+import { ConfigError } from '@rf/common';
 
 export interface NetPolicy {
   allowedRemoteCidrs: string[];
   allowedRemotePorts: number[];
   allowedListenPorts: number[];
+  /** Exact host:port pairs. Filled automatically by the platform (NapCat, NATS, service manifests). */
+  allowedRemoteEndpoints: { host: string; port: number }[];
 }
 
 export interface Connection {
@@ -79,7 +81,13 @@ export function parsePolicy(json: string): NetPolicy {
     allowedRemoteCidrs: cidrs,
     allowedRemotePorts: ports(obj?.allowedRemotePorts, 'allowedRemotePorts'),
     allowedListenPorts: ports(obj?.allowedListenPorts, 'allowedListenPorts'),
+    allowedRemoteEndpoints: [],
   };
+}
+
+/** Policy plus platform-managed endpoints (user file stays untouched). */
+export function withEndpoints(policy: NetPolicy, endpoints: { host: string; port: number }[]): NetPolicy {
+  return { ...policy, allowedRemoteEndpoints: endpoints };
 }
 
 /** Default-deny: anything not explicitly whitelisted (and not loopback-only) is a violation. */
@@ -97,6 +105,8 @@ export function evaluate(conns: Connection[], policy: NetPolicy): Violation[] {
     const hostOk = policy.allowedRemoteCidrs.some((cidr) => cidrContains(cidr, normalizeHost(c.remoteHost)));
     const portOk = policy.allowedRemotePorts.includes(c.remotePort);
     if (hostOk && portOk) continue;
+    const rh = normalizeHost(c.remoteHost);
+    if (policy.allowedRemoteEndpoints.some((e) => normalizeHost(e.host) === rh && e.port === c.remotePort)) continue;
     const why = !hostOk ? 'remote host' : 'remote port';
     out.push({
       key: `C|${c.proto}|${normalizeHost(c.remoteHost)}|${c.remotePort}`,

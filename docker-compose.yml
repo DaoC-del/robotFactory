@@ -1,11 +1,15 @@
 services:
-  # NapCatQQ: most popular dockerized QQ framework, speaks OneBot v11.
+  # NapCatQQ (speaks OneBot v11). Upstream stopped publishing images to Docker Hub, so `latest` no longer
+  # exists; load the archived release image first (see README "NapCat image").
   napcat:
-    image: mlikiowa/napcat-docker:latest
+    image: mlikiowa/napcat-docker:v4.18.42
+    pull_policy: never
     restart: unless-stopped
     environment:
       NAPCAT_UID: "1000"
       NAPCAT_GID: "1000"
+      # Bot QQ number for quick login (reuses the saved session; QR only if it expired). Set in .env.
+      ACCOUNT: ${NAPCAT_ACCOUNT:-}
     ports:
       # WebUI (QR login) only on loopback. OneBot port 3001 is NOT published.
       - "127.0.0.1:6099:6099"
@@ -15,16 +19,31 @@ services:
       - ./data/qq:/app/.config/QQ
     networks: [bot]
 
-  bot:
+  # Message bus between the core and its services (durable queues via JetStream). Not published to the host.
+  nats:
+    image: nats:2-alpine
+    restart: unless-stopped
+    command: ["-c", "/etc/nats/nats.conf"]
+    volumes:
+      - ./data/nats/nats.conf:/etc/nats/nats.conf:ro
+      - ./data/nats/js:/data
+    networks: [bot]
+
+  # The core: logs QQ in via NapCat (QR shown in `docker compose logs -f core`), routes messages to services.
+  core:
     build: .
     restart: unless-stopped
-    depends_on: [napcat]
+    depends_on: [napcat, nats]
     env_file: .env
     environment:
       ONEBOT_WS_URL: ws://napcat:3001
+      NAPCAT_WEBUI_URL: http://napcat:6099
+      NATS_URL: nats://nats:4222
       ONEBOT_ACCESS_TOKEN_FILE: /run/secrets/onebot_token
+      NAPCAT_WEBUI_TOKEN_FILE: /run/secrets/napcat_webui_token
+      NATS_TOKEN_FILE: /run/secrets/nats_token
       WHITELIST_FILE: /config/whitelist.json
-    secrets: [onebot_token]
+    secrets: [onebot_token, napcat_webui_token, nats_token]
     volumes:
       - ./config/whitelist.json:/config/whitelist.json:ro
     read_only: true
@@ -32,12 +51,31 @@ services:
     security_opt: ["no-new-privileges:true"]
     networks: [bot]
     # To monitor the HOST network instead of the container, use `network_mode: host`
-    # (Linux only), remove `networks`, and set ONEBOT_WS_URL to ws://127.0.0.1:3001
-    # after publishing 3001 on 127.0.0.1 only.
+    # (Linux only), remove `networks`, and point ONEBOT_WS_URL / NAPCAT_WEBUI_URL / NATS_URL at 127.0.0.1
+    # after publishing those ports on 127.0.0.1 only.
+
+  # A service as its own process (same code, same contract). To use it, remove "ping" from SERVICES in .env.
+  # worker-ping:
+  #   build: .
+  #   restart: unless-stopped
+  #   profiles: [workers]
+  #   depends_on: [nats]
+  #   environment:
+  #     NATS_URL: nats://nats:4222
+  #     NATS_TOKEN_FILE: /run/secrets/nats_token
+  #   command: ["node", "apps/core/dist/cli.js", "worker", "ping"]
+  #   secrets: [nats_token]
+  #   read_only: true
+  #   cap_drop: [ALL]
+  #   networks: [bot]
 
 secrets:
   onebot_token:
     file: ./secrets/onebot_token.txt
+  napcat_webui_token:
+    file: ./secrets/napcat_webui_token.txt
+  nats_token:
+    file: ./secrets/nats_token.txt
 
 networks:
   bot: {}

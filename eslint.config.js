@@ -5,11 +5,11 @@ import tseslint from 'typescript-eslint';
 const THROW_RULES = [
   {
     selector: "ThrowStatement > NewExpression[callee.name='Error']",
-    message: 'Do not throw generic Error. Throw an AppError subclass from src/errors.ts.',
+    message: 'Do not throw generic Error. Throw an AppError subclass from @rf/common.',
   },
   {
     selector: "ThrowStatement > NewExpression[callee.name=/^(TypeError|RangeError|SyntaxError)$/]",
-    message: 'Do not throw built-in errors. Throw an AppError subclass from src/errors.ts.',
+    message: 'Do not throw built-in errors. Throw an AppError subclass from @rf/common.',
   },
   {
     selector: 'ThrowStatement > Literal',
@@ -22,7 +22,7 @@ const THROW_RULES = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**'] },
+  { ignores: ['**/dist/**', 'node_modules/**', 'templates/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -33,7 +33,23 @@ export default tseslint.config(
   },
   {
     // errors.ts is the only place that defines error types.
-    files: ['src/errors.ts'],
+    files: ['packages/common/src/errors.ts'],
     rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
+    // Services stay decoupled from QQ/NapCat/bus wiring: they only talk to @rf/sdk and @rf/common.
+    files: ['services/**/*.ts'],
+    ignores: ['services/**/test/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['@rf/napcat', '@rf/core', '@rf/bus', '@rf/svc-*'], message: 'Services may only import @rf/sdk and @rf/common.' },
+            { group: ['ws', 'ws/*'], message: 'Services must not open QQ/OneBot sockets; use ctx.send().' },
+          ],
+        },
+      ],
+    },
   },
 );

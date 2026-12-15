@@ -9,3 +9,5 @@ data/
 *.pem
 *.key
 config/whitelist.json
+
+*.tsbuildinfo

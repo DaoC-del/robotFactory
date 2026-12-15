@@ -1,24 +1,24 @@
 {
-  "name": "robot-factory-qq-service",
-  "version": "0.1.0",
+  "name": "robot-factory",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
+  "workspaces": ["packages/*", "apps/*", "services/*"],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "start": "node dist/index.js",
-    "dev": "tsx src/index.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src test",
-    "test": "node --import tsx --test \"test/*.test.ts\""
-  },
-  "dependencies": {
-    "ws": "^8.18.0"
+    "build": "tsc -b",
+    "typecheck": "tsc -b",
+    "lint": "eslint packages apps services",
+    "test": "node --conditions=source --import tsx --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\" \"services/*/test/*.test.ts\"",
+    "rf": "node --conditions=source --import tsx --env-file-if-exists=.env apps/core/src/cli.ts",
+    "setup": "npm run rf -- setup",
+    "start": "npm run rf -- start",
+    "status": "npm run rf -- status",
+    "new-service": "npm run rf -- new-service"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
     "@types/node": "^22.9.0",
-    "@types/ws": "^8.5.13",
     "eslint": "^9.15.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",

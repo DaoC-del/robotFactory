@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { MonitorError } from './errors.js';
+import { MonitorError } from '@rf/common';
 import { evaluate, type Connection, type NetPolicy, type Violation } from './policy.js';
 
 export function parseEndpoint(s: string): { host: string; port: number } {
@@ -67,9 +67,13 @@ export class NetMonitor implements MonitorView {
   private timer: NodeJS.Timeout | undefined;
 
   constructor(
-    private readonly policy: NetPolicy,
+    private policy: NetPolicy,
     private readonly take: () => Promise<Connection[]> = () => snapshot(),
   ) {}
+
+  setPolicy(policy: NetPolicy): void {
+    this.policy = policy;
+  }
 
   async check(): Promise<Violation[]> {
     const conns = await this.take();
